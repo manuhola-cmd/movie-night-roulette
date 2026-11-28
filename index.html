@@ -433,7 +433,7 @@ header{padding-block:14px 6px}
 
       <div class="card">
         <h3>🎉 Holiday packs</h3>
-        <p>Holiday movies only play in their season, so they stay special. The rest of the year they stay out of the roulette. Halloween is free.</p>
+        <p>Holiday movies only play in their season, so they stay special. The rest of the year they stay out of the roulette. Halloween and Christmas are free.</p>
         <div class="packs" id="holList"></div>
       </div>
 
@@ -784,7 +784,7 @@ const PACKS = [
   ["Free Birds",2013,"Animation,Comedy","PG","Two turkeys travel back in time to take turkey off the menu."],
   ["Instant Family",2018,"Comedy,Drama","PG-13","A couple fosters three siblings and learns what family means."],
  ]},
- { id:"christmas", em:"🎄", name:"Christmas Countdown", season:{from:"blackfriday",to:[12,31]}, includes:["home-alone-1990","elf-2003"], also:["gremlins-1984","die-hard-1988"], list:[
+ { id:"christmas", em:"🎄", name:"Christmas Countdown", free:true, season:{from:"blackfriday",to:[12,31]}, includes:["home-alone-1990","elf-2003"], also:["gremlins-1984","die-hard-1988"], list:[
   ["Santa Claus: The Movie",1985,"Fantasy,Family","PG","How a kind woodcutter became Santa Claus."],
   ["Prancer",1989,"Family,Drama","G","A girl nurses an injured reindeer she believes belongs to Santa."],
   ["Jack Frost",1998,"Comedy,Fantasy","PG","A dad comes back as a snowman to make up for lost time."],
@@ -1695,7 +1695,7 @@ const ES = {
   "Unlock Pro":"Desbloquear Pro","Free for now. Unlock it to try everything.":"Gratis por ahora. Desbloquéalo para probar todo.",
   "Turn off Pro preview":"Apagar vista previa de Pro",
   "🎉 Holiday packs":"🎉 Paquetes de días festivos",
-  "Holiday movies only play in their season, so they stay special. The rest of the year they stay out of the roulette. Halloween is free.":"Las películas de días festivos solo salen en su temporada, para que sigan siendo especiales. El resto del año no aparecen en la ruleta. Halloween es gratis.",
+  "Holiday movies only play in their season, so they stay special. The rest of the year they stay out of the roulette. Halloween and Christmas are free.":"Las películas de días festivos solo salen en su temporada, para que sigan siendo especiales. El resto del año no aparecen en la ruleta. Halloween y Navidad son gratis.",
   "🎃 Halloween Countdown":"🎃 Cuenta regresiva de Halloween","🎄 Christmas Countdown":"🎄 Cuenta regresiva de Navidad",
   "📼 Theme packs":"📼 Paquetes temáticos","Turn a pack on and its movies join your catalog and the roulette all year.":"Activa un paquete y sus películas entran a tu catálogo y a la ruleta todo el año.",
   "👨‍👩‍👧 Family list":"👨‍👩‍👧 Lista familiar",
