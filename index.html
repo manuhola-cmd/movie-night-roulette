@@ -19,7 +19,31 @@
 <meta property="og:title" content="Movie Night Roulette">
 <meta property="og:description" content="Spin the roulette and pick a family blockbuster from the '80s, '90s and 2000s.">
 <meta property="og:image" content="icons/icon-512.png">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}/* TMDB details */
+.tm{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.tm-poster{width:96px;aspect-ratio:2/3;max-width:100%;border-radius:8px;object-fit:cover;background:rgba(14,11,31,.12);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tm-poster.ph{display:block}
+.tm-wait{align-items:center}
+.tm-load{margin:0;font-size:14px;color:#5b5486}
+.tm-info{display:grid;gap:6px;min-width:0}
+.tm-l{display:grid;gap:1px;font-size:14px;line-height:1.3;font-weight:600}
+.tm-l small{font-family:var(--f-led);font-size:15px;letter-spacing:.06em;color:#5b5486;font-weight:400}
+.tm-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tm-link{color:var(--ink);font-weight:700;font-size:13px;border:2px solid var(--ink);border-radius:999px;padding:2px 9px;text-decoration:none}
+.pv{display:grid;gap:4px}
+.pv small{font-size:12px;font-weight:700;color:#5b5486}
+.pvs{display:flex;flex-wrap:wrap;gap:6px}
+.pvc{display:inline-flex;align-items:center;gap:6px;background:rgba(14,11,31,.08);border-radius:999px;padding:3px 10px 3px 3px;font-size:13px;font-weight:700}
+.pvc img{width:22px;height:22px;border-radius:6px}
+.tape .info{cursor:pointer}
+.sheet-bg{position:fixed;inset:0;z-index:40;background:rgba(5,4,12,.72);display:flex;align-items:flex-end;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:560px;max-height:88vh;overflow-y:auto;margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));animation:sheetUp .25s ease-out}
+.sheet h2{padding-right:36px}
+.sheet-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(14,11,31,.1);color:var(--ink);font-size:16px}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+</style>
 <style>
 /* Layout: one-screen phone app — VHS rental shelf. Marquee header, LED "tape deck" roulette, tape-spine catalog, fixed bottom tab bar. Single dark look by choice. */
 :root{
@@ -1044,6 +1068,10 @@ function tapeRow(m){
     <div class="tbtns">${m.mine?'<button class="ib del" aria-label="Remove movie">✕</button>':""}<button class="ib want" aria-label="Favorite" aria-pressed="${k.want}">♥</button><button class="ib seen" aria-label="Watched" aria-pressed="${k.seen}">✓</button></div>`;
   el.querySelector("h3").textContent = m.t;
   el.querySelector(".gs").textContent = m.g.join(" · ");
+  const inf = el.querySelector(".info");
+  inf.setAttribute("role","button"); inf.tabIndex = 0; inf.setAttribute("aria-label", "Details");
+  inf.onclick = () => openDetails(m);
+  inf.onkeydown = e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openDetails(m); } };
   el.querySelector(".want").onclick = () => toggle(m.id,"want");
   el.querySelector(".seen").onclick = () => toggle(m.id,"seen");
   const del = el.querySelector(".del");
@@ -1150,6 +1178,7 @@ function renderReveal(id, animate){
   const pack = PACK_BY[m.src];
   c.innerHTML = `<div class="eyebrow">${state.lastLabel || `TONIGHT'S PICK · ${DEC_LABEL[m.d]||m.y}${pack?" · "+pack.em+" "+pack.name.toUpperCase():""}`}</div><h2></h2>
     <div class="meta"><span class="rate">${m.r}</span><span class="tag">${m.y}</span>${m.g.map(g=>`<span class="tag">${g}</span>`).join("")}</div>
+    <div class="tmslot"></div>
     <p class="blurb" data-raw></p>
     ${state.lastSnack?'<div class="snack">🍿 Snack suggestion: <span class="sn"></span></div>':""}
     <div class="actions">
@@ -1157,13 +1186,126 @@ function renderReveal(id, animate){
       <button class="btn" data-a="want" aria-pressed="${k.want}">${k.want?"♥ Favorite":"♥ Add to favorites"}</button>
       <button class="btn" data-a="again">🎲 Spin again</button>
     </div>
-    ${watchLinks(m)}`;
+    <div class="watchslot"></div>`;
   c.querySelector("h2").textContent = m.t; c.querySelector(".blurb").textContent = blurbOf(m);
   if(state.lastSnack) c.querySelector(".sn").textContent = state.lastSnack;
   c.querySelector('[data-a="seen"]').onclick = () => toggle(id,"seen");
   c.querySelector('[data-a="want"]').onclick = () => toggle(id,"want");
   c.querySelector('[data-a="again"]').onclick = spin;
   $("revealSlot").replaceChildren(c);
+  fillTmdb(c, m);
+}
+
+// ===== Movie details from TMDB: poster, cast, director, where to watch =====
+const TMDB_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxYTkzNDA3Y2MyODg1M2QyNzJjY2EwMmEzOTEzYTMxMSIsIm5iZiI6MTc5NTgyOTMyNC4zMTksInN1YiI6IjZiMGEyZTRjYzY2MzA4NDNmOGU0Mjc3MiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.rLOVImuA4Z2_vTM-vPBA6oXWye6uKzNt2cq0VuQHBDY";
+const TMDB_IMG = "https://image.tmdb.org/t/p/";
+const TMDB_TTL = 7 * 24 * 3600 * 1000;   // refresh streaming info weekly
+const tmdbDone = new Map(), tmdbWait = new Map();
+async function tmdbGet(path){
+  const r = await fetch("https://api.themoviedb.org/3" + path, { headers: { Authorization: "Bearer " + TMDB_TOKEN, accept: "application/json" } });
+  if(!r.ok) throw new Error("tmdb " + r.status);
+  return r.json();
+}
+const tnorm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/^(disney's|the)\s+/,"").replace(/[^a-z0-9]+/g," ").trim();
+const yearOf = r => parseInt(String(r.release_date||"0").slice(0,4), 10) || 0;
+function tmdbCached(m){
+  if(tmdbDone.has(m.id)) return tmdbDone.get(m.id);
+  try{ const c = JSON.parse(localStorage.getItem("mnr-tmdb-" + m.id) || "null"); if(c && Date.now() - c.at < TMDB_TTL){ tmdbDone.set(m.id, c.d); return c.d; } }catch(e){}
+  return undefined;
+}
+function tmdbDetails(m){
+  const hit = tmdbCached(m);
+  if(hit !== undefined) return Promise.resolve(hit);
+  if(tmdbWait.has(m.id)) return tmdbWait.get(m.id);
+  const p = (async () => {
+    const q = encodeURIComponent(m.t);
+    let res = (await tmdbGet(`/search/movie?query=${q}&primary_release_year=${m.y}&include_adult=false&language=en-US`)).results || [];
+    if(!res.length) res = ((await tmdbGet(`/search/movie?query=${q}&include_adult=false&language=en-US`)).results || []).filter(r => Math.abs(yearOf(r) - m.y) <= 1);
+    if(!res.length) return null;
+    const t = tnorm(m.t);
+    res.sort((a, b) => ((tnorm(b.title)===t) - (tnorm(a.title)===t)) || ((yearOf(b)===m.y) - (yearOf(a)===m.y)) || ((b.popularity||0) - (a.popularity||0)));
+    const d = await tmdbGet(`/movie/${res[0].id}?append_to_response=credits,watch/providers&language=en-US`);
+    const us = (d["watch/providers"] && d["watch/providers"].results && d["watch/providers"].results.US) || {};
+    const prov = arr => { const seen = new Set(); return (arr||[]).filter(x => !seen.has(x.provider_name) && seen.add(x.provider_name)).slice(0, 6).map(x => ({ n: x.provider_name, l: x.logo_path })); };
+    const out = {
+      tmdb: d.id, imdb: d.imdb_id || null, title: d.title || m.t, poster: d.poster_path || null, runtime: d.runtime || null,
+      cast: ((d.credits && d.credits.cast) || []).slice(0, 4).map(x => x.name),
+      director: ((d.credits && d.credits.crew) || []).filter(x => x.job === "Director").map(x => x.name).slice(0, 2),
+      stream: prov(us.flatrate), free: prov([...(us.free||[]), ...(us.ads||[])]), rent: prov([...(us.rent||[]), ...(us.buy||[])]), link: us.link || null,
+    };
+    tmdbDone.set(m.id, out);
+    try{ localStorage.setItem("mnr-tmdb-" + m.id, JSON.stringify({ at: Date.now(), d: out })); }catch(e){}
+    return out;
+  })().catch(() => null).finally(() => tmdbWait.delete(m.id));
+  tmdbWait.set(m.id, p);
+  return p;
+}
+const hesc = s => String(s).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+const fmtRun = n => n ? `${Math.floor(n/60)}h ${n%60}m` : "";
+function provRow(label, list){
+  if(!list.length) return "";
+  return `<div class="pv"><small>${label}</small><div class="pvs">${list.map(p => `<span class="pvc" data-raw>${p.l ? `<img src="${TMDB_IMG}w45${hesc(p.l)}" alt="">` : ""}${hesc(p.n)}</span>`).join("")}</div></div>`;
+}
+// The poster + cast block, and the where-to-watch block, for one movie
+function tmdbBlocks(m, d){
+  if(d === undefined) return { info: `<div class="tm tm-wait"><div class="tm-poster ph"></div><p class="tm-load">Loading details…</p></div>`, watch: watchLinks(m) };
+  if(!d) return { info: "", watch: watchLinks(m) };
+  const imdb = d.imdb ? `<a class="tm-link" href="https://www.imdb.com/title/${hesc(d.imdb)}/" target="_blank" rel="noopener">IMDb ↗</a>` : "";
+  const info = `<div class="tm">
+      ${d.poster ? `<img class="tm-poster" src="${TMDB_IMG}w342${hesc(d.poster)}" alt="" loading="lazy">` : `<div class="tm-poster ph"></div>`}
+      <div class="tm-info">
+        ${d.cast.length ? `<div class="tm-l"><small>STARRING</small><span data-raw>${hesc(d.cast.join(", "))}</span></div>` : ""}
+        ${d.director.length ? `<div class="tm-l"><small>DIRECTED BY</small><span data-raw>${hesc(d.director.join(", "))}</span></div>` : ""}
+        <div class="tm-l tm-meta"><span data-raw>${fmtRun(d.runtime)}</span>${imdb}</div>
+      </div>
+    </div>`;
+  const any = d.stream.length || d.free.length || d.rent.length;
+  const watch = `<div class="watch"><span class="wl">WHERE TO WATCH</span>
+      ${provRow("Streaming on", d.stream)}${provRow("Free with ads", d.free)}${provRow("Rent or buy", d.rent)}
+      ${any ? "" : `<p class="disc">Not streaming in the US right now.</p>`}
+      <div class="links">${d.link ? `<a href="${hesc(d.link)}" target="_blank" rel="noopener">See all options ↗</a>` : ""}<a href="https://tv.apple.com/search?term=${encodeURIComponent(d.title)}" target="_blank" rel="noopener">Apple TV</a></div>
+      <p class="disc">Movie info and posters from TMDB. Streaming data from JustWatch.</p></div>`;
+  return { info, watch };
+}
+function fillTmdb(container, m){
+  const put = d => {
+    if(!container.isConnected) return;
+    const b = tmdbBlocks(m, d);
+    const i = container.querySelector(".tmslot"), w = container.querySelector(".watchslot");
+    if(i) i.innerHTML = b.info; if(w) w.innerHTML = b.watch;
+  };
+  const now = tmdbCached(m);
+  put(now);
+  if(now === undefined) tmdbDetails(m).then(put);
+}
+// Details sheet, opened from the catalog and lists
+function openDetails(m){
+  const k = mk(m.id);
+  const wrap = document.createElement("div"); wrap.className = "sheet-bg"; wrap.id = "sheet";
+  wrap.innerHTML = `<div class="sheet reveal" role="dialog" aria-modal="true" aria-label="Details">
+      <button class="sheet-x" aria-label="Close">✕</button>
+      <h2 data-raw></h2>
+      <div class="meta"><span class="rate">${m.r}</span><span class="tag">${m.y}</span>${m.g.map(g=>`<span class="tag">${g}</span>`).join("")}</div>
+      <div class="tmslot"></div>
+      <p class="blurb" data-raw></p>
+      <div class="actions">
+        <button class="btn solid" data-a="seen" aria-pressed="${k.seen}">${k.seen?"✓ Watched":"✓ We watched it"}</button>
+        <button class="btn" data-a="want" aria-pressed="${k.want}">${k.want?"♥ Favorite":"♥ Add to favorites"}</button>
+      </div>
+      <div class="watchslot"></div>
+    </div>`;
+  wrap.querySelector("h2").textContent = m.t; wrap.querySelector(".blurb").textContent = blurbOf(m);
+  wrap.style.setProperty("--rc", RC[m.r]||"var(--muted)");
+  const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if(e.key === "Escape") close(); };
+  wrap.onclick = e => { if(e.target === wrap) close(); };
+  wrap.querySelector(".sheet-x").onclick = close;
+  wrap.querySelector('[data-a="seen"]').onclick = () => { toggle(m.id,"seen"); close(); };
+  wrap.querySelector('[data-a="want"]').onclick = () => { toggle(m.id,"want"); close(); };
+  document.addEventListener("keydown", onKey);
+  document.body.append(wrap);
+  fillTmdb(wrap, m);
+  wrap.querySelector(".sheet-x").focus();
 }
 
 // ===== Veto mode (Pro) =====
@@ -1509,7 +1651,7 @@ const MONTHS_ES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","
 const PACK_ES = { valentines:"San Valentín en familia", easter:"Pascua y primavera", july4:"4 de julio", halloween:"Halloween en familia",
   thanksgiving:"Acción de Gracias", christmas:"Navidad", sports:"Noche deportiva", animated:"Clásicos animados", "2010s":"Éxitos de los 2010s" };
 const ES = {
-  "Not synced":"Sin sincronizar","Your lists are saved on this phone for now. They'll sync again when you're back online.":"Por ahora tus listas se guardan en este teléfono. Se sincronizan cuando vuelvas a tener conexión.","Dismiss":"Cerrar","On this device":"En este teléfono","Saved to account":"Guardado en tu cuenta","Family list":"Lista familiar",
+  "Not synced":"Sin sincronizar","STARRING":"ACTORES","DIRECTED BY":"DIRECCIÓN","Streaming on":"Disponible en","Free with ads":"Gratis con anuncios","Rent or buy":"Rentar o comprar","See all options ↗":"Ver todas las opciones ↗","Not streaming in the US right now.":"Por ahora no está en streaming en EE. UU.","Movie info and posters from TMDB. Streaming data from JustWatch.":"Información y pósters de TMDB. Datos de streaming de JustWatch.","Loading details…":"Cargando detalles…","Details":"Detalles","Close":"Cerrar","Your lists are saved on this phone for now. They'll sync again when you're back online.":"Por ahora tus listas se guardan en este teléfono. Se sincronizan cuando vuelvas a tener conexión.","Dismiss":"Cerrar","On this device":"En este teléfono","Saved to account":"Guardado en tu cuenta","Family list":"Lista familiar",
   "Where your lists are saved":"Dónde se guardan tus listas","Filters":"Filtros","Sections":"Secciones",
   "Collection":"Colección","Decade":"Década","Genre":"Género","Family":"Familia",
   "All movies":"Todas las películas","The classics":"Los clásicos","➕ Added by you":"➕ Agregadas por ti","All":"Todas","Other years":"Otros años",
