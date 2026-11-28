@@ -751,7 +751,7 @@ const PACKS = [
   ["Practical Magic",1998,"Fantasy,Drama","PG-13","Two witch sisters face an old family curse."],
   ["Hocus Pocus 2",2022,"Comedy,Fantasy","PG","The Sanderson sisters return to Salem thirty years later."],
  ]},
- { id:"thanksgiving", em:"🦃", name:"Thanksgiving", season:{from:[11,3],to:[11,30]}, list:[
+ { id:"thanksgiving", em:"🦃", name:"Thanksgiving", season:{from:[11,3],to:"thanksgiving"}, list:[
   ["Planes, Trains and Automobiles",1987,"Comedy","R","Two mismatched travelers try to get home for Thanksgiving."],
   ["Dutch",1991,"Comedy","PG-13","A working-class guy drives his girlfriend's snobby son home for the holiday."],
   ["Addams Family Values",1993,"Comedy","PG-13","Wednesday stars in the most memorable summer camp Thanksgiving play ever."],
@@ -762,7 +762,7 @@ const PACKS = [
   ["Free Birds",2013,"Animation,Comedy","PG","Two turkeys travel back in time to take turkey off the menu."],
   ["Instant Family",2018,"Comedy,Drama","PG-13","A couple fosters three siblings and learns what family means."],
  ]},
- { id:"christmas", em:"🎄", name:"Christmas Countdown", season:{from:[12,1],to:[12,31]}, includes:["home-alone-1990","elf-2003"], list:[
+ { id:"christmas", em:"🎄", name:"Christmas Countdown", season:{from:"blackfriday",to:[12,31]}, includes:["home-alone-1990","elf-2003"], list:[
   ["Santa Claus: The Movie",1985,"Fantasy,Family","PG","How a kind woodcutter became Santa Claus."],
   ["Prancer",1989,"Family,Drama","G","A girl nurses an injured reindeer she believes belongs to Santa."],
   ["Jack Frost",1998,"Comedy,Fantasy","PG","A dad comes back as a snowman to make up for lost time."],
@@ -841,8 +841,12 @@ const ALL_BY = new Map(BASE.concat(...PACKS.map(p => p.movies)).map(m => [m.id, 
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const today = () => new Date();
 const md = d => (d.getMonth()+1)*100 + d.getDate();
-const inSeason = p => !p.season || (md(today()) >= p.season.from[0]*100+p.season.from[1] && md(today()) <= p.season.to[0]*100+p.season.to[1]);
-const seasonLabel = p => `${MONTHS[p.season.from[0]-1]} ${p.season.from[1]} – ${MONTHS[p.season.to[0]-1]} ${p.season.to[1]}`;
+// Thanksgiving is the 4th Thursday of November; Christmas movies start the day after
+const thanksgivingDay = y => { const d1 = new Date(y, 10, 1).getDay(); return 1 + ((4 - d1 + 7) % 7) + 21; };
+const sFrom = p => p.season.from === "blackfriday" ? [11, thanksgivingDay(today().getFullYear()) + 1] : p.season.from;
+const sTo = p => p.season.to === "thanksgiving" ? [11, thanksgivingDay(today().getFullYear())] : p.season.to;
+const inSeason = p => !p.season || (md(today()) >= sFrom(p)[0]*100+sFrom(p)[1] && md(today()) <= sTo(p)[0]*100+sTo(p)[1]);
+const seasonLabel = p => `${MONTHS[sFrom(p)[0]-1]} ${sFrom(p)[1]} – ${MONTHS[sTo(p)[0]-1]} ${sTo(p)[1]}`;
 
 const SNACKS = ["Buttery popcorn","Nachos with cheese","Homemade pizza","Root beer floats","Movie candy mix","Indoor s'mores","Soft pretzels","Ice cream sundaes","Kettle corn","Chocolate-dipped strawberries","Pigs in a blanket","Popcorn bar with toppings"];
 const SKINS = [
@@ -1422,8 +1426,8 @@ function renderBanner(){
     const p = live[0], count = packCount(p), only = state.col === p.id;
     el.innerHTML = `<div><b data-raw></b><span data-raw></span></div><button class="bbtn" data-raw></button>`;
     el.querySelector("b").textContent = L(`${p.em} ${p.name} season`, `${p.em} Temporada: ${PACK_ES[p.id]}`);
-    el.querySelector("span").textContent = L(`${count} holiday movies are in the roulette until ${MONTHS[p.season.to[0]-1]} ${p.season.to[1]}.`,
-      `${count} películas de temporada están en la ruleta hasta el ${p.season.to[1]} de ${MONTHS_ES[p.season.to[0]-1]}.`);
+    el.querySelector("span").textContent = L(`${count} holiday movies are in the roulette until ${MONTHS[sTo(p)[0]-1]} ${sTo(p)[1]}.`,
+      `${count} películas de temporada están en la ruleta hasta el ${sTo(p)[1]} de ${MONTHS_ES[sTo(p)[0]-1]}.`);
     el.querySelector("button").textContent = only ? L("Show all movies","Mostrar todas") : L("Spin only these","Girar solo estas");
     el.querySelector("button").onclick = () => { $("fCol").value = only ? "" : p.id; onFilter(); };
   } else el.hidden = true;
