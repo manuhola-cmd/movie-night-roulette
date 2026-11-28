@@ -1025,7 +1025,7 @@ function onFilter(){
 ["fCol","fDec","fGen","fFam"].forEach(id => $(id).addEventListener("change", onFilter));
 $("fClear").onclick = () => { $("fCol").value=""; $("fDec").value=""; $("fGen").value=""; $("fFam").value="nor"; onFilter(); };
 function renderFilters(){
-  const opts = [["","All movies"],["main","The classics"]];
+  const opts = [["","All movies"]];
   PACKS.filter(livePack).forEach(p => opts.push([p.id, p.em+" "+p.name]));
   if(list().custom.length) opts.push(["mine","➕ Added by you"]);
   if(!opts.some(o => o[0]===state.col)) state.col = "";
