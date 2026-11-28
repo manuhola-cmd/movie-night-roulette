@@ -429,11 +429,11 @@ header{padding-block:14px 6px}
     </section>
 
     <section id="v-pro" hidden>
-      <div class="prohero" id="proHero"></div>
+      <div class="prohero" id="proHero" hidden></div>
 
       <div class="card">
         <h3>🎉 Holiday packs</h3>
-        <p>Holiday movies only play in their season, so they stay special. The rest of the year they stay out of the roulette. Halloween and Christmas are free.</p>
+        <p>Holiday movies only play in their season, so they stay special. The rest of the year they stay out of the roulette.</p>
         <div class="packs" id="holList"></div>
       </div>
 
@@ -457,7 +457,7 @@ header{padding-block:14px 6px}
 
       <div class="card">
         <h3>👨‍👩‍👧 Family list <span class="lock" data-pro>PRO</span></h3>
-        <p>Everyone at home shares one favorites list, one watched list and the movies you add. One Pro purchase covers the family: whoever has the code can join.</p>
+        <p>Everyone at home shares one favorites list, one watched list and the movies you add. Whoever has the code can join.</p>
         <div class="fambox" id="famBox"></div>
       </div>
 
@@ -466,18 +466,7 @@ header{padding-block:14px 6px}
         <div class="skins" id="skinList"></div>
       </div>
 
-      <div class="card">
-        <h3>⭐ Also in Pro</h3>
-        <ul class="feat">
-          <li><span>✕</span><span>Veto mode: the roulette deals 5 movies and each person knocks one out.</span></li>
-          <li><span>🗳️</span><span>Vote mode: everyone secretly votes for a favorite and the most votes wins.</span></li>
-          <li><span>🍿</span><span>Snack suggestion: every pick comes with an idea for tonight's snack.</span></li>
-          <li><span>🎄</span><span>Holiday packs and countdowns: a movie for every night of October and from December 1 to 25.</span></li>
-          <li><span>➕</span><span>Unlimited movies of your own (the free version holds 5).</span></li>
-          <li><span>📱</span><span>Extra home screen icons.</span></li>
-        </ul>
-      </div>
-      <div class="resetbar"><button class="lnk" id="proOff" hidden>Turn off Pro preview</button></div>
+      <button id="proOff" hidden></button>
     </section>
   </main>
 </div>
@@ -487,7 +476,7 @@ header{padding-block:14px 6px}
   <button data-v="all"><span class="ico">📼</span>Catalog</button>
   <button data-v="want"><span class="ico">❤️</span><span>Favorites <span class="n" id="nWant"></span></span></button>
   <button data-v="seen"><span class="ico">✅</span><span>Watched <span class="n" id="nSeen"></span></span></button>
-  <button data-v="pro"><span class="ico">⭐</span>Pro</button>
+  <button data-v="pro"><span class="ico">⭐</span>Extras</button>
 </div></nav>
 <div class="toast" id="toast" style="opacity:0" aria-live="polite"></div>
 
@@ -889,7 +878,7 @@ const DEC_LABEL = { "80s":"80s", "90s":"90s", "00s":"2000s", "10s":"2010s" };
 
 const state = {
   dec:"", gen:"", fam:"nor", col:"", inclSeen:false, view:"spin", q:"", last:null, lastSnack:null, snack:false,
-  personal:{ marks:{}, custom:[] }, shared:null, pro:false, skin:"", packs:["halloween"], holOff:[], family:null, lang:"en",
+  personal:{ marks:{}, custom:[] }, shared:null, pro:true, skin:"", packs:["halloween"], holOff:[], family:null, lang:"en",
 };
 const $ = id => document.getElementById(id);
 const list = () => (state.family && state.shared) ? state.shared : state.personal;
@@ -913,7 +902,7 @@ function cleanMarks(m){ const o={}; for(const k in m){ if(m[k]&&(m[k].want||m[k]
 function loadLocal(){
   try{
     const v = JSON.parse(localStorage.getItem(LS)||"null");
-    if(v){ Object.assign(state, { personal: v.personal||state.personal, pro: !!v.pro, skin: v.skin||"", packs: v.packs||["halloween"], holOff: v.holOff||[], lang: v.lang||"en" }); return; }
+    if(v){ Object.assign(state, { personal: v.personal||state.personal, pro: true, skin: v.skin||"", packs: v.packs||["halloween"], holOff: v.holOff||[], lang: v.lang||"en" }); return; }
     const v2 = JSON.parse(localStorage.getItem("mnr-v2")||"null");
     if(v2){ state.personal = { marks: v2.marks||{}, custom: v2.custom||[] }; return; }
     const v1 = JSON.parse(localStorage.getItem("mnr-marks")||"null");
@@ -935,7 +924,7 @@ function applyP(v){
   state.personal = v.personal ? { marks:{...(v.personal.marks||{})}, custom:(v.personal.custom||[]).map(c=>({...c})), votes: JSON.parse(JSON.stringify(v.personal.votes||{})) }
                               : { marks:{...(v.marks||{})}, custom:(v.custom||[]).map(c=>({...c})), votes:{} };
   if(v.lang) state.lang = v.lang;
-  state.pro = !!v.pro; state.skin = v.skin||"";
+  state.pro = true; state.skin = v.skin||"";
   state.packs = Array.isArray(v.packs) ? v.packs.slice() : ["halloween"];
   state.holOff = Array.isArray(v.holOff) ? v.holOff.slice() : [];
   setFamily(v.family||null);
@@ -1103,7 +1092,7 @@ function renderLists(){
   fill("lSeen", seen, "<strong>Nothing watched yet</strong>Tap ✓ when you finish a movie and it won't come up in the roulette again.");
   $("resetBar").hidden = seen.length===0;
   const n = list().custom.length, where = state.family && state.shared ? "Movies you add go to your family list." : "Movies you add are only in your catalog.";
-  $("addNote").textContent = where + (state.pro ? " Pro: unlimited." : ` Free version: ${n} of ${FREE_CUSTOM} used.`);
+  $("addNote").textContent = where + "";
 }
 let reelSig = null;
 const reelKey = () => [state.col, state.dec, state.gen, state.fam, state.inclSeen, state.pro, state.packs.join(","), state.holOff.join(","), list().custom.length].join("|");
@@ -1427,7 +1416,7 @@ function renderPro(){
     const locked = !p.free && !state.pro, on = packOn(p);
     const when = p.season ? (inSeason(p) ? '<span class="insea">In season now</span>' : `Plays ${seasonLabel(p)}`) : "";
     const r = document.createElement("div"); r.className = "pack";
-    r.innerHTML = `<span class="em">${p.em}</span><div><b>${p.name}</b><small>${packCount(p)} movies${p.free?" · Free":""}${locked?' · <span class="lock">PRO</span>':""}${when?"<br>"+when:""}</small></div>
+    r.innerHTML = `<span class="em">${p.em}</span><div><b>${p.name}</b><small>${packCount(p)} movies${locked?' · <span class="lock">PRO</span>':""}${when?"<br>"+when:""}</small></div>
       <button class="sw" role="switch" aria-checked="${on}" aria-label="${p.name}"></button>`;
     r.querySelector(".sw").onclick = () => {
       if(locked) return toast("Unlock Pro to add this pack");
@@ -1699,7 +1688,7 @@ const ES = {
   "🎃 Halloween Countdown":"🎃 Cuenta regresiva de Halloween","🎄 Christmas Countdown":"🎄 Cuenta regresiva de Navidad",
   "📼 Theme packs":"📼 Paquetes temáticos","Turn a pack on and its movies join your catalog and the roulette all year.":"Activa un paquete y sus películas entran a tu catálogo y a la ruleta todo el año.",
   "👨‍👩‍👧 Family list":"👨‍👩‍👧 Lista familiar",
-  "Everyone at home shares one favorites list, one watched list and the movies you add. One Pro purchase covers the family: whoever has the code can join.":"Toda la casa comparte una sola lista, las vistas y las películas que agreguen. Una compra de Pro cubre a la familia: quien tenga el código se puede unir.",
+  "Everyone at home shares one favorites list, one watched list and the movies you add. Whoever has the code can join.":"Toda la casa comparte una sola lista, las vistas y las películas que agreguen. Quien tenga el código se puede unir.",
   "Family lists need an internet connection. Right now your lists are saved on this phone.":"Las listas familiares necesitan conexión a internet. Por ahora tus listas se guardan en este teléfono.",
   "You're on a family list. Share this code so others can join:":"Estás en una lista familiar. Comparte este código para que otros se unan:",
   "Connecting to your family list…":"Conectando con tu lista familiar…","Copy code":"Copiar código","Leave family list":"Salir de la lista familiar",
@@ -1707,7 +1696,7 @@ const ES = {
   "Starting one copies your current favorites, watched list and added movies into it.":"Al crearla se copian tu lista, tus vistas y las películas que agregaste.",
   "Codes have 6 letters and numbers.":"Los códigos tienen 6 letras y números.","No family list uses that code. Check it with whoever shared it.":"Ninguna lista familiar usa ese código. Revísalo con quien te lo pasó.",
   "Couldn't reach the family list. Try again.":"No se pudo conectar con la lista familiar. Intenta otra vez.","Couldn't start a family list. Try again.":"No se pudo crear la lista familiar. Intenta otra vez.",
-  "🎨 Color themes":"🎨 Temas de color","⭐ Also in Pro":"⭐ También en Pro",
+  "🎨 Color themes":"🎨 Temas de color","Extras":"Extras","⭐ Also in Pro":"⭐ También en Pro",
   "Veto mode: the roulette deals 5 movies and each person knocks one out.":"Modo veto: la ruleta reparte 5 películas y cada quien elimina una.",
   "Vote mode: everyone secretly votes for a favorite and the most votes wins.":"Modo votación: cada quien vota en secreto por su favorita y gana la más votada.",
   "Snack suggestion: every pick comes with an idea for tonight's snack.":"Sugerencia de botana: cada película trae una idea para la botana.",
